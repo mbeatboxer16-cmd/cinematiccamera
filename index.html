@@ -7,8 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#000000">
-    <title>Film Camera</title>
-    <link rel="manifest" href="manifest.json">
+    <title>Film Camera Pro</title>
+    <link rel="manifest" href="manifest-pro.json">
     <style>
         * {
             margin: 0;
@@ -23,20 +23,25 @@
         background: #000;
         color: #fff;
         overflow: hidden;
-        touch-action: none;
+        touch-action: pan-y;
+        position: fixed;
+        width: 100%;
+        height: 100%;
     }
 
     #app {
         width: 100vw;
         height: 100vh;
-        display: flex;
-        flex-direction: column;
+        position: relative;
     }
 
-    /* カメラビューエリア */
+    /* カメラビュー（全画面） */
     #cameraView {
-        flex: 1;
-        position: relative;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
         overflow: hidden;
         background: #000;
     }
@@ -51,105 +56,284 @@
         object-fit: cover;
     }
 
-    /* アスペクト比オーバーレイ */
-    #aspectOverlay {
+    /* トップバー */
+    #topBar {
         position: absolute;
         top: 0;
         left: 0;
         right: 0;
-        bottom: 0;
+        padding: env(safe-area-inset-top, 20px) 20px 20px 20px;
+        background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 100;
+        transition: opacity 0.3s;
+    }
+
+    #topBar.hidden {
+        opacity: 0;
         pointer-events: none;
-        display: none;
     }
 
-    .letterbox-bar {
-        background: rgba(0, 0, 0, 0.8);
-        position: absolute;
-        width: 100%;
+    .top-control {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
     }
 
-    .letterbox-bar.top { top: 0; }
-    .letterbox-bar.bottom { bottom: 0; }
+    .control-btn {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 8px 16px;
+        color: white;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .control-btn:active {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(0.95);
+    }
+
+    .control-btn.active {
+        background: rgba(255, 255, 255, 0.4);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
 
     /* フィルター名表示 */
     #filterName {
         position: absolute;
-        top: 20px;
+        top: 50%;
         left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.6);
-        padding: 8px 16px;
-        border-radius: 20px;
-        font-size: 14px;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.8);
+        padding: 12px 24px;
+        border-radius: 24px;
+        font-size: 16px;
+        font-weight: 600;
         opacity: 0;
         transition: opacity 0.3s;
+        z-index: 90;
+        pointer-events: none;
     }
 
     #filterName.show {
         opacity: 1;
     }
 
-    /* コントロールエリア */
-    #controls {
-        background: #1a1a1a;
-        padding: 20px;
+    /* ボトムコントロール */
+    #bottomControls {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 20px 20px calc(env(safe-area-inset-bottom, 20px) + 20px) 20px;
+        background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+        z-index: 100;
+        transition: transform 0.3s;
+    }
+
+    #bottomControls.hidden {
+        transform: translateY(100%);
+    }
+
+    /* メインボタン群 */
+    .main-buttons {
         display: flex;
-        flex-direction: column;
-        gap: 15px;
+        justify-content: space-around;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    #captureBtn {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: white;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+    }
+
+    #captureBtn:active {
+        transform: scale(0.9);
+    }
+
+    #captureBtn::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: white;
+    }
+
+    .side-btn {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 20px;
+        transition: all 0.2s;
+    }
+
+    .side-btn:active {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(0.9);
     }
 
     /* フィルタースライダー */
     #filterScroll {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         overflow-x: auto;
-        padding: 5px 0;
+        padding: 10px 0;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
+        margin-bottom: 10px;
     }
 
     #filterScroll::-webkit-scrollbar {
         display: none;
     }
 
-    .filter-btn {
-        min-width: 80px;
-        height: 60px;
-        background: #2a2a2a;
-        border: 2px solid #3a3a3a;
-        border-radius: 8px;
+    .filter-chip {
+        min-width: 70px;
+        padding: 8px 14px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
         color: #fff;
         font-size: 12px;
+        font-weight: 600;
         cursor: pointer;
         transition: all 0.2s;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .filter-chip.active {
+        background: rgba(255, 255, 255, 0.4);
+        border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* 設定パネル */
+    #settingsPanel {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(20px);
+        padding: 30px 20px calc(env(safe-area-inset-bottom, 20px) + 20px) 20px;
+        transform: translateY(100%);
+        transition: transform 0.3s;
+        z-index: 150;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    #settingsPanel.show {
+        transform: translateY(0);
+    }
+
+    .settings-header {
         display: flex;
-        flex-direction: column;
+        justify-content: space-between;
         align-items: center;
-        justify-content: center;
-        gap: 4px;
+        margin-bottom: 25px;
     }
 
-    .filter-btn.active {
-        background: #4a4a4a;
-        border-color: #fff;
-    }
-
-    .filter-icon {
+    .settings-title {
         font-size: 20px;
+        font-weight: 700;
     }
 
-    /* ボタングループ */
-    .button-group {
+    .close-btn {
+        font-size: 28px;
+        cursor: pointer;
+        padding: 0 10px;
+    }
+
+    .setting-group {
+        margin-bottom: 25px;
+    }
+
+    .setting-label {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
         display: flex;
-        gap: 10px;
-        justify-content: center;
+        justify-content: space-between;
+        align-items: center;
     }
 
-    button {
-        flex: 1;
-        padding: 15px;
-        border: none;
-        border-radius: 8px;
+    .setting-value {
+        color: #999;
+        font-size: 13px;
+    }
+
+    .setting-options {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .setting-option {
+        padding: 10px 16px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .setting-option.active {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* プレビューモード */
+    .preview-buttons {
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    body.preview-mode .preview-buttons {
+        display: flex;
+    }
+
+    body.preview-mode .live-buttons {
+        display: none;
+    }
+
+    .preview-btn {
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 16px;
+        color: white;
         font-size: 16px;
         font-weight: 600;
         cursor: pointer;
@@ -160,77 +344,18 @@
         gap: 8px;
     }
 
-    #captureBtn {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        flex: 2;
+    .preview-btn:active {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(0.98);
     }
 
-    #captureBtn:active {
-        transform: scale(0.95);
+    .preview-btn.primary {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border: none;
     }
 
-    #libraryBtn {
-        background: #2a2a2a;
-        color: white;
-    }
-
-    #aspectBtn {
-        background: #2a2a2a;
-        color: white;
-        min-width: 60px;
-        flex: 0 0 auto;
-    }
-
-    #saveBtn, #shareBtn {
-        background: #10b981;
-        color: white;
-    }
-
-    #retakeBtn {
-        background: #ef4444;
-        color: white;
-    }
-
-    #startCameraBtn {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        width: 200px;
-        margin: 20px auto;
-    }
-
-    /* 隠し入力 */
-    #fileInput {
-        display: none;
-    }
-
-    /* ローディング */
-    .loading {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-size: 18px;
-        color: #888;
-    }
-
-    /* 撮影モード時は非表示 */
-    .capture-mode {
-        display: none;
-    }
-
-    /* プレビューモード */
-    body.preview-mode #controls .capture-mode {
-        display: flex;
-    }
-
-    body.preview-mode #controls .live-mode {
-        display: none;
-    }
-
-    /* アイコン */
-    .icon {
-        font-size: 20px;
+    .preview-btn.secondary {
+        background: rgba(239, 68, 68, 0.3);
     }
 
     /* スタート画面 */
@@ -247,10 +372,11 @@
         justify-content: center;
         z-index: 1000;
         gap: 30px;
+        padding: 40px;
     }
 
     #startScreen h1 {
-        font-size: 32px;
+        font-size: 36px;
         font-weight: 700;
     }
 
@@ -259,16 +385,53 @@
         opacity: 0.9;
     }
 
+    .feature-list {
+        list-style: none;
+        text-align: center;
+        line-height: 2;
+        font-size: 15px;
+        opacity: 0.9;
+    }
+
+    .start-btn {
+        padding: 16px 32px;
+        background: white;
+        color: #764ba2;
+        border: none;
+        border-radius: 30px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .start-btn:active {
+        transform: scale(0.95);
+    }
+
+    .start-btn.secondary {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        margin-top: 10px;
+    }
+
     #startScreen.hidden {
         display: none;
     }
 
-    .feature-list {
-        list-style: none;
-        text-align: center;
-        line-height: 1.8;
-        font-size: 14px;
-        opacity: 0.8;
+    /* 隠し入力 */
+    #fileInput {
+        display: none;
+    }
+
+    /* タップ領域 */
+    #tapArea {
+        position: absolute;
+        top: 20%;
+        left: 0;
+        right: 0;
+        bottom: 20%;
+        z-index: 50;
     }
 </style>
 ```
@@ -276,15 +439,15 @@
 </head>
 <body>
     <div id="startScreen">
-        <h1>📷 Film Camera</h1>
-        <p>映画のワンシーンのような写真を</p>
+        <h1>📷 Film Camera Pro</h1>
+        <p>プロフェッショナルなフィルム写真を</p>
         <ul class="feature-list">
-            <li>🎞️ ヴィンテージフィルム風</li>
-            <li>🎬 シネマティック効果</li>
-            <li>📱 簡単シェア</li>
+            <li>🎞️ ISO感度調整</li>
+            <li>📐 絞り設定</li>
+            <li>🎬 シネマティックフィルター</li>
         </ul>
-        <button id="startCameraBtn">カメラを起動</button>
-        <button id="startLibraryBtn" style="background: #2a2a2a; margin-top: 10px;">ライブラリから選択</button>
+        <button class="start-btn" id="startCameraBtn">カメラを起動</button>
+        <button class="start-btn secondary" id="startLibraryBtn">ライブラリから選択</button>
     </div>
 
 ```
@@ -292,76 +455,117 @@
     <div id="cameraView">
         <video id="video" playsinline autoplay></video>
         <canvas id="canvas"></canvas>
-        <div id="aspectOverlay">
-            <div class="letterbox-bar top"></div>
-            <div class="letterbox-bar bottom"></div>
-        </div>
+        
+        <!-- タップエリア（コントロール表示/非表示） -->
+        <div id="tapArea"></div>
+        
+        <!-- フィルター名表示 -->
         <div id="filterName"></div>
     </div>
 
-    <div id="controls">
-        <!-- フィルター選択 -->
-        <div id="filterScroll" class="live-mode">
-            <button class="filter-btn active" data-filter="original">
-                <span class="filter-icon">📷</span>
-                <span>オリジナル</span>
-            </button>
-            <button class="filter-btn" data-filter="vintage">
-                <span class="filter-icon">🎞️</span>
-                <span>ヴィンテージ</span>
-            </button>
-            <button class="filter-btn" data-filter="cinematic">
-                <span class="filter-icon">🎬</span>
-                <span>シネマ</span>
-            </button>
-            <button class="filter-btn" data-filter="noir">
-                <span class="filter-icon">🎭</span>
-                <span>ノワール</span>
-            </button>
-            <button class="filter-btn" data-filter="warm">
-                <span class="filter-icon">🌅</span>
-                <span>ウォーム</span>
-            </button>
-            <button class="filter-btn" data-filter="cool">
-                <span class="filter-icon">❄️</span>
-                <span>クール</span>
-            </button>
-            <button class="filter-btn" data-filter="faded">
-                <span class="filter-icon">🌫️</span>
-                <span>フェード</span>
-            </button>
-        </div>
-
-        <!-- ライブモードボタン -->
-        <div class="button-group live-mode">
-            <button id="aspectBtn">
-                <span class="icon">⬜</span>
+    <!-- トップバー -->
+    <div id="topBar">
+        <div class="top-control">
+            <button class="control-btn" id="aspectBtn">
                 <span id="aspectLabel">16:9</span>
             </button>
-            <button id="captureBtn">
-                <span class="icon">📸</span>
-                撮影
-            </button>
-            <button id="libraryBtn">
-                <span class="icon">🖼️</span>
-                ライブラリ
-            </button>
+        </div>
+        <div class="top-control">
+            <button class="control-btn" id="settingsBtn">⚙️ 設定</button>
+        </div>
+    </div>
+
+    <!-- ボトムコントロール -->
+    <div id="bottomControls">
+        <!-- ライブモード -->
+        <div class="live-buttons">
+            <!-- フィルタースライダー -->
+            <div id="filterScroll">
+                <div class="filter-chip active" data-filter="original">オリジナル</div>
+                <div class="filter-chip" data-filter="vintage">ヴィンテージ</div>
+                <div class="filter-chip" data-filter="cinematic">シネマ</div>
+                <div class="filter-chip" data-filter="noir">ノワール</div>
+                <div class="filter-chip" data-filter="warm">ウォーム</div>
+                <div class="filter-chip" data-filter="cool">クール</div>
+                <div class="filter-chip" data-filter="faded">フェード</div>
+            </div>
+
+            <!-- メインボタン -->
+            <div class="main-buttons">
+                <button class="side-btn" id="libraryBtn">🖼️</button>
+                <button id="captureBtn"></button>
+                <button class="side-btn" id="flipBtn">🔄</button>
+            </div>
         </div>
 
-        <!-- プレビューモードボタン -->
-        <div class="button-group capture-mode">
-            <button id="retakeBtn">
-                <span class="icon">↩️</span>
-                撮り直し
+        <!-- プレビューモード -->
+        <div class="preview-buttons">
+            <button class="preview-btn primary" id="saveBtn">
+                <span>💾</span> 保存
             </button>
-            <button id="saveBtn">
-                <span class="icon">💾</span>
-                保存
+            <button class="preview-btn" id="shareBtn">
+                <span>📤</span> 共有
             </button>
-            <button id="shareBtn">
-                <span class="icon">📤</span>
-                共有
+            <button class="preview-btn secondary" id="retakeBtn">
+                <span>↩️</span> 撮り直し
             </button>
+        </div>
+    </div>
+
+    <!-- 設定パネル -->
+    <div id="settingsPanel">
+        <div class="settings-header">
+            <div class="settings-title">カメラ設定</div>
+            <div class="close-btn" id="closeSettings">×</div>
+        </div>
+
+        <!-- ISO感度 -->
+        <div class="setting-group">
+            <div class="setting-label">
+                <span>ISO感度</span>
+                <span class="setting-value" id="isoValue">ISO 400</span>
+            </div>
+            <div class="setting-options" id="isoOptions">
+                <div class="setting-option" data-iso="100">100</div>
+                <div class="setting-option" data-iso="200">200</div>
+                <div class="setting-option active" data-iso="400">400</div>
+                <div class="setting-option" data-iso="800">800</div>
+                <div class="setting-option" data-iso="1600">1600</div>
+                <div class="setting-option" data-iso="3200">3200</div>
+            </div>
+        </div>
+
+        <!-- 絞り -->
+        <div class="setting-group">
+            <div class="setting-label">
+                <span>絞り（被写界深度）</span>
+                <span class="setting-value" id="apertureValue">f/2.8</span>
+            </div>
+            <div class="setting-options" id="apertureOptions">
+                <div class="setting-option" data-aperture="1.4">f/1.4</div>
+                <div class="setting-option" data-aperture="2.0">f/2.0</div>
+                <div class="setting-option active" data-aperture="2.8">f/2.8</div>
+                <div class="setting-option" data-aperture="4.0">f/4.0</div>
+                <div class="setting-option" data-aperture="5.6">f/5.6</div>
+                <div class="setting-option" data-aperture="8.0">f/8.0</div>
+                <div class="setting-option" data-aperture="11">f/11</div>
+                <div class="setting-option" data-aperture="16">f/16</div>
+            </div>
+        </div>
+
+        <!-- アスペクト比 -->
+        <div class="setting-group">
+            <div class="setting-label">
+                <span>アスペクト比</span>
+                <span class="setting-value" id="aspectValue">16:9</span>
+            </div>
+            <div class="setting-options" id="aspectOptions">
+                <div class="setting-option active" data-aspect="16:9">16:9</div>
+                <div class="setting-option" data-aspect="2.35:1">2.35:1</div>
+                <div class="setting-option" data-aspect="4:3">4:3</div>
+                <div class="setting-option" data-aspect="1:1">1:1</div>
+                <div class="setting-option" data-aspect="original">フル</div>
+            </div>
         </div>
     </div>
 </div>
@@ -373,83 +577,128 @@
     let video, canvas, ctx;
     let stream = null;
     let currentFilter = 'original';
-    let aspectRatio = '16:9'; // '16:9', '2.35:1', 'square', 'original'
+    let aspectRatio = '16:9';
     let capturedImage = null;
     let animationId = null;
+    let facingMode = 'environment';
+    
+    // カメラ設定
+    let isoSetting = 400;
+    let apertureSetting = 2.8;
+    let controlsVisible = true;
 
     // フィルター定義
     const filters = {
         original: {
             name: 'オリジナル',
-            grain: 0,
-            vignette: 0,
+            baseGrain: 0,
+            baseVignette: 0,
             contrast: 1,
-            brightness: 1,
+            baseBrightness: 1,
             saturation: 1,
             sepia: 0,
             colorShift: { r: 0, g: 0, b: 0 }
         },
         vintage: {
             name: 'ヴィンテージ',
-            grain: 0.15,
-            vignette: 0.4,
+            baseGrain: 0.12,
+            baseVignette: 0.35,
             contrast: 1.1,
-            brightness: 0.95,
+            baseBrightness: 0.95,
             saturation: 0.8,
             sepia: 0.3,
             colorShift: { r: 10, g: -5, b: -15 }
         },
         cinematic: {
             name: 'シネマティック',
-            grain: 0.08,
-            vignette: 0.3,
+            baseGrain: 0.06,
+            baseVignette: 0.25,
             contrast: 1.2,
-            brightness: 0.9,
+            baseBrightness: 0.9,
             saturation: 1.1,
             sepia: 0,
-            colorShift: { r: -10, g: 5, b: 15 } // ティール&オレンジ
+            colorShift: { r: -10, g: 5, b: 15 }
         },
         noir: {
             name: 'フィルムノワール',
-            grain: 0.2,
-            vignette: 0.5,
+            baseGrain: 0.18,
+            baseVignette: 0.45,
             contrast: 1.4,
-            brightness: 0.85,
+            baseBrightness: 0.85,
             saturation: 0,
             sepia: 0,
             colorShift: { r: 0, g: 0, b: 0 }
         },
         warm: {
             name: 'ウォームトーン',
-            grain: 0.1,
-            vignette: 0.25,
+            baseGrain: 0.08,
+            baseVignette: 0.2,
             contrast: 1.05,
-            brightness: 1.05,
+            baseBrightness: 1.05,
             saturation: 1.15,
             sepia: 0.1,
             colorShift: { r: 20, g: 5, b: -20 }
         },
         cool: {
             name: 'クールトーン',
-            grain: 0.1,
-            vignette: 0.25,
+            baseGrain: 0.08,
+            baseVignette: 0.2,
             contrast: 1.1,
-            brightness: 0.95,
+            baseBrightness: 0.95,
             saturation: 1.1,
             sepia: 0,
             colorShift: { r: -20, g: -5, b: 20 }
         },
         faded: {
             name: 'フェード',
-            grain: 0.12,
-            vignette: 0.2,
+            baseGrain: 0.1,
+            baseVignette: 0.15,
             contrast: 0.85,
-            brightness: 1.1,
+            baseBrightness: 1.1,
             saturation: 0.7,
             sepia: 0.15,
             colorShift: { r: 15, g: 10, b: 5 }
         }
     };
+
+    // ISO感度によるグレイン計算
+    function getGrainFromISO(baseGrain) {
+        const isoMultiplier = {
+            100: 0.3,
+            200: 0.5,
+            400: 1.0,
+            800: 1.8,
+            1600: 3.0,
+            3200: 4.5
+        };
+        return baseGrain * (isoMultiplier[isoSetting] || 1);
+    }
+
+    // ISO感度による明るさ補正
+    function getBrightnessFromISO(baseBrightness) {
+        const isoBoost = {
+            100: 0.85,
+            200: 0.92,
+            400: 1.0,
+            800: 1.15,
+            1600: 1.35,
+            3200: 1.6
+        };
+        return baseBrightness * (isoBoost[isoSetting] || 1);
+    }
+
+    // 絞りによるビネット計算
+    function getVignetteFromAperture(baseVignette) {
+        // 絞りが小さい（f値が大きい）ほどビネットが強くなる
+        const vignetteMultiplier = Math.max(0.5, apertureSetting / 2.8);
+        return baseVignette * vignetteMultiplier;
+    }
+
+    // 絞りによるボケ効果（簡易実装）
+    function getBlurFromAperture() {
+        // f値が小さいほどボケが大きい
+        return Math.max(0, (2.8 - apertureSetting) * 0.5);
+    }
 
     // 初期化
     function init() {
@@ -467,36 +716,105 @@
         document.getElementById('libraryBtn').addEventListener('click', () => {
             document.getElementById('fileInput').click();
         });
+        document.getElementById('flipBtn').addEventListener('click', flipCamera);
         document.getElementById('aspectBtn').addEventListener('click', toggleAspectRatio);
         document.getElementById('retakeBtn').addEventListener('click', retake);
         document.getElementById('saveBtn').addEventListener('click', saveImage);
         document.getElementById('shareBtn').addEventListener('click', shareImage);
         document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+            document.getElementById('settingsPanel').classList.add('show');
+        });
+        document.getElementById('closeSettings').addEventListener('click', () => {
+            document.getElementById('settingsPanel').classList.remove('show');
+        });
+
+        // タップでコントロール表示/非表示
+        document.getElementById('tapArea').addEventListener('click', toggleControls);
 
         // フィルターボタン
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                currentFilter = chip.dataset.filter;
                 showFilterName(filters[currentFilter].name);
                 if (capturedImage) {
                     applyFilter(capturedImage);
                 }
             });
         });
+
+        // ISO設定
+        document.querySelectorAll('#isoOptions .setting-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('#isoOptions .setting-option').forEach(o => o.classList.remove('active'));
+                option.classList.add('active');
+                isoSetting = parseInt(option.dataset.iso);
+                document.getElementById('isoValue').textContent = `ISO ${isoSetting}`;
+                if (capturedImage) {
+                    applyFilter(capturedImage);
+                }
+            });
+        });
+
+        // 絞り設定
+        document.querySelectorAll('#apertureOptions .setting-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('#apertureOptions .setting-option').forEach(o => o.classList.remove('active'));
+                option.classList.add('active');
+                apertureSetting = parseFloat(option.dataset.aperture);
+                document.getElementById('apertureValue').textContent = `f/${apertureSetting}`;
+                if (capturedImage) {
+                    applyFilter(capturedImage);
+                }
+            });
+        });
+
+        // アスペクト比設定
+        document.querySelectorAll('#aspectOptions .setting-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('#aspectOptions .setting-option').forEach(o => o.classList.remove('active'));
+                option.classList.add('active');
+                aspectRatio = option.dataset.aspect;
+                const labels = {
+                    '16:9': '16:9',
+                    '2.35:1': '2.35:1',
+                    '4:3': '4:3',
+                    '1:1': '1:1',
+                    'original': 'フル'
+                };
+                document.getElementById('aspectValue').textContent = labels[aspectRatio];
+                document.getElementById('aspectLabel').textContent = labels[aspectRatio];
+            });
+        });
+    }
+
+    // コントロール表示/非表示
+    function toggleControls() {
+        if (capturedImage) return; // プレビューモード時は無効
+        
+        controlsVisible = !controlsVisible;
+        const topBar = document.getElementById('topBar');
+        const bottomControls = document.getElementById('bottomControls');
+        
+        if (controlsVisible) {
+            topBar.classList.remove('hidden');
+            bottomControls.classList.remove('hidden');
+        } else {
+            topBar.classList.add('hidden');
+            bottomControls.classList.add('hidden');
+        }
     }
 
     // カメラ起動
     async function startCamera() {
         try {
-            // HTTPSチェック
             if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-                alert('⚠️ カメラを使用するにはHTTPS接続が必要です\n\n以下の方法で使用できます:\n\n1. GitHub Pagesで公開する\n2. ローカルでHTTPSサーバーを起動\n3. 「ライブラリ」から写真を選択\n\n※ファイルを直接開いている場合は動作しません');
+                alert('⚠️ カメラを使用するにはHTTPS接続が必要です\n\n以下の方法で使用できます:\n\n1. GitHub Pagesで公開する\n2. ローカルでHTTPSサーバーを起動\n3. 「ライブラリ」から写真を選択');
                 return;
             }
 
-            // MediaDevices APIのチェック
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 alert('⚠️ お使いのブラウザはカメラ機能に対応していません\n\nSafariまたはChromeをお試しください');
                 return;
@@ -504,7 +822,7 @@
 
             const constraints = {
                 video: {
-                    facingMode: 'environment',
+                    facingMode: facingMode,
                     width: { ideal: 1920 },
                     height: { ideal: 1080 }
                 },
@@ -531,25 +849,20 @@
                 message += '設定 → Safari → カメラ\nを確認してください\n\n';
                 message += '【代替案】\n';
                 message += '「ライブラリ」ボタンから写真を選択できます';
-            } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
-                message += 'カメラが見つかりません\n\n';
-                message += '「ライブラリ」から写真を選択してください';
-            } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
-                message += 'カメラが使用中です\n\n';
-                message += '他のアプリを終了してから再度お試しください';
-            } else if (error.name === 'OverconstrainedError') {
-                message += 'カメラの設定に問題があります\n\n';
-                message += '「ライブラリ」から写真を選択してください';
-            } else if (error.name === 'TypeError') {
-                message += 'HTTPS接続が必要です\n\n';
-                message += 'GitHub Pagesで公開するか、\n';
-                message += '「ライブラリ」から写真を選択してください';
             } else {
-                message += `エラー: ${error.name}\n${error.message}\n\n`;
-                message += '「ライブラリ」から写真を選択することもできます';
+                message += '「ライブラリ」から写真を選択してください';
             }
             
             alert(message);
+        }
+    }
+
+    // カメラ切り替え
+    async function flipCamera() {
+        facingMode = facingMode === 'environment' ? 'user' : 'environment';
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            await startCamera();
         }
     }
 
@@ -577,6 +890,7 @@
         }
 
         const data = imgData.data;
+        const brightness = getBrightnessFromISO(filter.baseBrightness);
 
         // ピクセルごとの処理
         for (let i = 0; i < data.length; i += 4) {
@@ -595,9 +909,9 @@
             }
 
             // コントラストと明るさ
-            r = ((r / 255 - 0.5) * filter.contrast + 0.5) * 255 * filter.brightness;
-            g = ((g / 255 - 0.5) * filter.contrast + 0.5) * 255 * filter.brightness;
-            b = ((b / 255 - 0.5) * filter.contrast + 0.5) * 255 * filter.brightness;
+            r = ((r / 255 - 0.5) * filter.contrast + 0.5) * 255 * brightness;
+            g = ((g / 255 - 0.5) * filter.contrast + 0.5) * 255 * brightness;
+            b = ((b / 255 - 0.5) * filter.contrast + 0.5) * 255 * brightness;
 
             // 彩度
             const gray = r * 0.299 + g * 0.587 + b * 0.114;
@@ -617,18 +931,23 @@
 
         ctx.putImageData(imgData, 0, 0);
 
-        // グレイン追加
-        if (filter.grain > 0) {
-            addGrain(filter.grain);
+        // グレイン追加（ISO感度対応）
+        const grainIntensity = getGrainFromISO(filter.baseGrain);
+        if (grainIntensity > 0) {
+            addGrain(grainIntensity);
         }
 
-        // ビネット追加
-        if (filter.vignette > 0) {
-            addVignette(filter.vignette);
+        // ビネット追加（絞り対応）
+        const vignetteIntensity = getVignetteFromAperture(filter.baseVignette);
+        if (vignetteIntensity > 0) {
+            addVignette(vignetteIntensity);
         }
 
-        // アスペクト比オーバーレイ
-        updateAspectOverlay();
+        // ボケ効果（絞り対応）
+        const blurAmount = getBlurFromAperture();
+        if (blurAmount > 0) {
+            applyEdgeBlur(blurAmount);
+        }
     }
 
     // グレイン追加
@@ -663,48 +982,44 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // アスペクト比オーバーレイ更新
-    function updateAspectOverlay() {
-        const overlay = document.getElementById('aspectOverlay');
-        const topBar = overlay.querySelector('.top');
-        const bottomBar = overlay.querySelector('.bottom');
+    // エッジボケ効果（簡易実装）
+    function applyEdgeBlur(amount) {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const maxDist = Math.sqrt(centerX * centerX + centerY * centerY);
 
-        if (aspectRatio === 'original') {
-            overlay.style.display = 'none';
-            return;
-        }
+        const gradient = ctx.createRadialGradient(
+            centerX, centerY, maxDist * 0.3,
+            centerX, centerY, maxDist
+        );
+        gradient.addColorStop(0, `rgba(255, 255, 255, 0)`);
+        gradient.addColorStop(1, `rgba(255, 255, 255, ${amount * 0.15})`);
 
-        overlay.style.display = 'block';
-        const viewHeight = document.getElementById('cameraView').offsetHeight;
-        
-        let barHeight = 0;
-        if (aspectRatio === '16:9') {
-            barHeight = (viewHeight - (viewHeight / 16 * 9)) / 2;
-        } else if (aspectRatio === '2.35:1') {
-            barHeight = (viewHeight - (viewHeight / 2.35)) / 2;
-        } else if (aspectRatio === 'square') {
-            const viewWidth = document.getElementById('cameraView').offsetWidth;
-            barHeight = (viewHeight - viewWidth) / 2;
-        }
-
-        topBar.style.height = barHeight + 'px';
-        bottomBar.style.height = barHeight + 'px';
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'source-over';
     }
 
     // アスペクト比切り替え
     function toggleAspectRatio() {
-        const ratios = ['16:9', '2.35:1', 'square', 'original'];
+        const ratios = ['16:9', '2.35:1', '4:3', '1:1', 'original'];
         const currentIndex = ratios.indexOf(aspectRatio);
         aspectRatio = ratios[(currentIndex + 1) % ratios.length];
         
         const labels = {
             '16:9': '16:9',
             '2.35:1': '2.35:1',
-            'square': '1:1',
+            '4:3': '4:3',
+            '1:1': '1:1',
             'original': 'フル'
         };
         document.getElementById('aspectLabel').textContent = labels[aspectRatio];
-        updateAspectOverlay();
+        
+        // 設定パネルも更新
+        document.querySelectorAll('#aspectOptions .setting-option').forEach(o => o.classList.remove('active'));
+        document.querySelector(`#aspectOptions .setting-option[data-aspect="${aspectRatio}"]`).classList.add('active');
+        document.getElementById('aspectValue').textContent = labels[aspectRatio];
     }
 
     // フィルター名表示
@@ -721,14 +1036,81 @@
             cancelAnimationFrame(animationId);
         }
 
-        capturedImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        // アスペクト比に応じてクロップ
+        const croppedCanvas = getCroppedCanvas();
+        capturedImage = croppedCanvas.getContext('2d').getImageData(0, 0, croppedCanvas.width, croppedCanvas.height);
+        
+        canvas.width = croppedCanvas.width;
+        canvas.height = croppedCanvas.height;
+        ctx.putImageData(capturedImage, 0, 0);
+        
         document.body.classList.add('preview-mode');
+        
+        // コントロールを表示
+        document.getElementById('topBar').classList.remove('hidden');
+        document.getElementById('bottomControls').classList.remove('hidden');
+        controlsVisible = true;
+    }
+
+    // アスペクト比に応じてキャンバスをクロップ
+    function getCroppedCanvas() {
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        let width = canvas.width;
+        let height = canvas.height;
+        let x = 0;
+        let y = 0;
+        
+        if (aspectRatio === '16:9') {
+            const targetRatio = 16 / 9;
+            const currentRatio = width / height;
+            if (currentRatio > targetRatio) {
+                width = height * targetRatio;
+                x = (canvas.width - width) / 2;
+            } else {
+                height = width / targetRatio;
+                y = (canvas.height - height) / 2;
+            }
+        } else if (aspectRatio === '2.35:1') {
+            const targetRatio = 2.35;
+            height = width / targetRatio;
+            y = (canvas.height - height) / 2;
+        } else if (aspectRatio === '4:3') {
+            const targetRatio = 4 / 3;
+            const currentRatio = width / height;
+            if (currentRatio > targetRatio) {
+                width = height * targetRatio;
+                x = (canvas.width - width) / 2;
+            } else {
+                height = width / targetRatio;
+                y = (canvas.height - height) / 2;
+            }
+        } else if (aspectRatio === '1:1') {
+            const size = Math.min(width, height);
+            width = height = size;
+            x = (canvas.width - size) / 2;
+            y = (canvas.height - size) / 2;
+        }
+        
+        tempCanvas.width = width;
+        tempCanvas.height = height;
+        tempCtx.drawImage(canvas, x, y, width, height, 0, 0, width, height);
+        
+        return tempCanvas;
     }
 
     // 撮り直し
     function retake() {
         capturedImage = null;
         document.body.classList.remove('preview-mode');
+        
+        // キャンバスサイズを元に戻す
+        if (video.videoWidth) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+        
         renderLoop();
     }
 
@@ -752,6 +1134,8 @@
                     stream.getTracks().forEach(track => track.stop());
                     stream = null;
                 }
+                
+                document.getElementById('startScreen').classList.add('hidden');
             };
             img.src = event.target.result;
         };
@@ -762,7 +1146,7 @@
     function saveImage() {
         const link = document.createElement('a');
         const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-        link.download = `film-camera-${timestamp}.jpg`;
+        link.download = `film-camera-iso${isoSetting}-f${apertureSetting}-${timestamp}.jpg`;
         link.href = canvas.toDataURL('image/jpeg', 0.95);
         link.click();
     }
@@ -776,8 +1160,8 @@
             if (navigator.share) {
                 await navigator.share({
                     files: [file],
-                    title: 'Film Camera',
-                    text: 'フィルムカメラで撮影'
+                    title: 'Film Camera Pro',
+                    text: `ISO ${isoSetting} / f/${apertureSetting}`
                 });
             } else {
                 saveImage();
@@ -787,9 +1171,6 @@
             saveImage();
         }
     }
-
-    // ウィンドウリサイズ対応
-    window.addEventListener('resize', updateAspectOverlay);
 
     // Service Worker登録
     if ('serviceWorker' in navigator) {
